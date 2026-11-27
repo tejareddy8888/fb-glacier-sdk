@@ -4,6 +4,21 @@ import { nightTokenName } from "../constants.js";
 import { Utxo } from "../types.js";
 
 /**
+ * Trims Blockfrost cost models to the sizes lucid-cardano 0.10.11's CML accepts
+ * (166 PlutusV1 / 175 PlutusV2). Mainnet now appends newer builtins to both,
+ * which makes `Lucid.new` throw "CostModel operation 166 out of bounds".
+ */
+// ponytail: only safe while the SDK builds no Plutus-script txs; migrate to @lucid-evolution/lucid if it ever does.
+export const trimCostModels = (costModels: lucid.CostModels): lucid.CostModels => {
+  const trim = (model: Record<string, number> = {}, max: number) =>
+    Object.fromEntries(Object.entries(model).slice(0, max));
+  return {
+    PlutusV1: trim(costModels.PlutusV1, 166),
+    PlutusV2: trim(costModels.PlutusV2, 175),
+  };
+};
+
+/**
  * Fetches UTXOs for a given Cardano address using Blockfrost, and selects enough UTXOs to satisfy
  * the required token amount and ADA for transaction fees, recipient, and change.
  *

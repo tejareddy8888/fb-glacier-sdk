@@ -35,7 +35,11 @@ import {
 } from "./types.js";
 import { nightTokenName, tokenTransactionFee } from "./constants.js";
 import { getAssetIdsByBlockchain } from "./utils/general.js";
-import { calculateTtl, fetchAndSelectUtxos } from "./utils/cardano.utils.js";
+import {
+  calculateTtl,
+  fetchAndSelectUtxos,
+  trimCostModels,
+} from "./utils/cardano.utils.js";
 
 import { config } from "./utils/config.js";
 
@@ -122,19 +126,6 @@ export class FireblocksMidnightSDK {
         address,
         blockfrostProjectId,
       });
-
-      // Only initialize Lucid if blockfrostProjectId is available
-      if (blockfrostProjectId) {
-        const network = blockfrostProjectId.includes("mainnet")
-          ? "Mainnet"
-          : blockfrostProjectId.includes("preprod")
-          ? "Preprod"
-          : "Preview";
-        sdkInstance.lucid = await lucid.Lucid.new(
-          new lucid.Blockfrost(blockfrostProjectId, blockfrostProjectId),
-          network
-        );
-      }
       return sdkInstance;
     } catch (error: any) {
       throw new Error(
@@ -311,18 +302,7 @@ export class FireblocksMidnightSDK {
         throw new Error("BLOCKFROST_PROJECT_ID is not configured.");
       }
 
-      // Initialize Lucid if not already initialized
-      if (!this.lucid) {
-        const network = this.blockfrostProjectId.includes("mainnet")
-          ? "Mainnet"
-          : this.blockfrostProjectId.includes("preprod")
-          ? "Preprod"
-          : "Preview";
-        this.lucid = await lucid.Lucid.new(
-          new lucid.Blockfrost(this.blockfrostProjectId, this.blockfrostProjectId),
-          network
-        );
-      }
+      const l = await this.ensureLucid();
 
       const utxoResult = await fetchAndSelectUtxos(
         this.address,
@@ -408,8 +388,8 @@ export class FireblocksMidnightSDK {
           off: () => {},
         },
       };
-      this.lucid.selectWallet(dummyWallet);
-      let tx = this.lucid
+      l.selectWallet(dummyWallet);
+      let tx = l
         .newTx()
         .collectFrom(convertedUtxos)
         .payToAddress(recipientAddress, {
@@ -422,7 +402,7 @@ export class FireblocksMidnightSDK {
             BigInt(accumulatedTokenAmount) - BigInt(requiredTokenAmount),
         });
 
-      const ttl = await calculateTtl(blockfrost, this.lucid, 2600);
+      const ttl = await calculateTtl(blockfrost, l, 2600);
       tx = tx.validTo(ttl);
 
       const unsignedTx = await tx.complete();
@@ -479,7 +459,7 @@ export class FireblocksMidnightSDK {
       const signedTx = await signedTxComplete.complete();
 
       const txHexString = signedTx.toString();
-      const submittedHash = await this.lucid.provider.submitTx(txHexString);
+      const submittedHash = await l.provider.submitTx(txHexString);
       return {
         txHash: submittedHash,
         senderAddress: this.address,
@@ -601,8 +581,8 @@ export class FireblocksMidnightSDK {
       );
       console.log(`Using address at index ${index}: ${destAddress}`);
 
-      await this.validateRedemptionWindow();
-
+      // No phase-config window check: thaws stay redeemable in the 90-day grace
+      // period after the last thaw, so the schedule's status is the only source of truth.
       const schedule = await this.thawsService.getThawSchedule(destAddress);
       const redeemableThaws = schedule.thaws.filter(
         (t) => t.status === ThawStatusSchedule.REDEEMABLE
@@ -684,10 +664,16 @@ export class FireblocksMidnightSDK {
       : this.blockfrostProjectId.includes("preprod")
         ? "Preprod"
         : "Preview";
-    this.lucid = await lucid.Lucid.new(
-      new lucid.Blockfrost(this.blockfrostProjectId, this.blockfrostProjectId),
-      network
+    const provider = new lucid.Blockfrost(
+      `https://cardano-${network.toLowerCase()}.blockfrost.io/api/v0`,
+      this.blockfrostProjectId
     );
+    const fetchParams = provider.getProtocolParameters.bind(provider);
+    provider.getProtocolParameters = async () => {
+      const params = await fetchParams();
+      return { ...params, costModels: trimCostModels(params.costModels) };
+    };
+    this.lucid = await lucid.Lucid.new(provider, network);
     return this.lucid;
   };
 
@@ -710,16 +696,6 @@ export class FireblocksMidnightSDK {
       );
     }
     return match.address;
-  };
-
-  private validateRedemptionWindow = async (): Promise<void> => {
-    const config = await this.thawsService.getPhaseConfig();
-    const windowInfo = this.thawsService.getRedemptionWindowTimes(config);
-    if (!windowInfo.isOpen) {
-      throw new Error(
-        `Redemption window is not open. Window: ${windowInfo.startTime.toISOString()} - ${windowInfo.endTime.toISOString()}`
-      );
-    }
   };
 
   private fetchFundingUtxoHex = async (

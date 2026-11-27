@@ -115,26 +115,4 @@ export class ThawsService {
       throw error;
     }
   };
-
-  public isRedemptionWindowOpen = (config: PhaseConfigResponse): boolean => {
-    const now = Date.now() / 1000;
-    const startTime = config.genesis_timestamp;
-    const totalDuration =
-      config.redemption_increment_period * config.redemption_increments;
-    const endTime = startTime + totalDuration;
-    return now >= startTime && now <= endTime;
-  };
-
-  public getRedemptionWindowTimes = (config: PhaseConfigResponse) => {
-    const startTime = config.genesis_timestamp;
-    const totalDuration =
-      config.redemption_increment_period * config.redemption_increments;
-    const endTime = startTime + totalDuration;
-    return {
-      startTime: new Date(startTime * 1000),
-      endTime: new Date(endTime * 1000),
-      isOpen: Date.now() / 1000 >= startTime && Date.now() / 1000 <= endTime,
-      totalDurationSeconds: totalDuration,
-    };
-  };
 }
