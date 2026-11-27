@@ -23,25 +23,24 @@
     "@types/swagger-jsdoc": "^6.0.4",
     "@types/swagger-ui-express": "^4.1.8",
     "blakejs": "^1.2.1",
-    "concurrently": "^9.1.2",
+    "concurrently": "^10.0.7",
     "nodemon": "^3.1.9",
     "ts-node-dev": "^2.0.0",
     "typedoc": "^0.28.7",
     "typescript": "^5.8.3"
   },
   "dependencies": {
-    "@blockfrost/blockfrost-js":"^6.1.1",
+    "@blockfrost/blockfrost-js":"^6.2.0",
     "@fireblocks/fireblocks-web3-provider":"^1.4.0",
     "@fireblocks/ts-sdk":"^20.0.0",
-    "@solana/web3.js": "^1.98.2",
-    "axios":"^1.17.0",
-    "body-parser": "^2.2.0",
-    "cardano-web3-js": "^2.3.3",
+    "@solana/web3.js": "^1.99.0",
+    "axios":"^1.21.1",
+    "@xray-network/xray-cardano-lib-cip": "1.0.0",
     "cbor": "^10.0.9",
     "cors": "^2.8.5",
     "dotenv": "^16.5.0",
-    "ethers": "^6.15.0",
-    "express":"^5.2.1",
+    "ethers":"^6.17.0",
+    "express":"^5.3.0",
     "lucid-cardano": "^0.10.11",
     "ripple-binary-codec": "^2.5.0",
     "ripple-keypairs": "^2.0.0",
@@ -52,7 +51,7 @@
     "xrpl": "^4.4.1"
   },
   "overrides": {
-    "fast-uri": "3.1.2",
-    "path-to-regexp": "8.4.0"
+    "js-yaml": "^4.3.2",
+    "fast-uri": "^3.1.9"
   }
 }

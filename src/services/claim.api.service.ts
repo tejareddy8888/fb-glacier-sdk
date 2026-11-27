@@ -81,7 +81,7 @@ export class ClaimApiService {
 
       switch (chain) {
         case SupportedBlockchains.CARDANO:
-          const { MSL } = await import("cardano-web3-js");
+          const MSL = await import("@xray-network/xray-cardano-lib-cip/cip8");
           const protectedHeaders = MSL.HeaderMap.new();
           protectedHeaders.set_algorithm_id(
             MSL.Label.from_algorithm_id(MSL.AlgorithmId.EdDSA)
@@ -105,7 +105,7 @@ export class ClaimApiService {
           const hexSig = new Uint8Array(Buffer.from(fullSig, "hex"));
           const coseSign1 = builder.build(hexSig);
 
-          coseSign1Hex = Buffer.from(coseSign1.to_bytes()).toString("hex");
+          coseSign1Hex = Buffer.from(coseSign1.to_cbor_bytes()).toString("hex");
 
           params = [
             {

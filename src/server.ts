@@ -1,6 +1,5 @@
 import express, { Request, Response } from "express";
 import cors from "cors";
-import bodyParser from "body-parser";
 
 import { Express } from "express-serve-static-core";
 import { configureRouter } from "./api/router.js";
@@ -72,7 +71,6 @@ const configureMiddlewares = (app: Express) => {
       origin: [`http://localhost:${config.CLIENT_PORT}`],
     })
   );
-  app.use(bodyParser.json());
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
 };

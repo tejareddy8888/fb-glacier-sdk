@@ -36,7 +36,7 @@ export const generateTransactionPayload = async (
   try {
     switch (chain) {
       case SupportedBlockchains.CARDANO:
-        const { MSL } = await import("cardano-web3-js");
+        const MSL = await import("@xray-network/xray-cardano-lib-cip/cip8");
         const payloadBytes = new TextEncoder().encode(payload);
 
         const protectedHeaders = MSL.HeaderMap.new();
@@ -51,7 +51,7 @@ export const generateTransactionPayload = async (
         );
 
         const builder = MSL.COSESign1Builder.new(headers, payloadBytes, false);
-        const sigStructureBytes = builder.make_data_to_sign().to_bytes();
+        const sigStructureBytes = builder.make_data_to_sign().to_cbor_bytes();
         const content = Buffer.from(sigStructureBytes).toString("hex");
         return {
           source: {
